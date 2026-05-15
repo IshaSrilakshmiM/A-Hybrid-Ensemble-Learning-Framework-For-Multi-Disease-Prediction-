@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Ensemble Multi-Disease Prediction</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #e63946;
+            --dark-bg: #f8f9fa;
+            --white: #ffffff;
+            --text-dark: #2b2d42;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            background-color: var(--dark-bg);
+            color: var(--text-dark);
+        }
+
+        /* Sidebar Navigation */
+        nav {
+            width: 260px;
+            height: 100vh;
+            background: var(--primary-red);
+            color: white;
+            position: fixed;
+            padding-top: 20px;
+        }
+
+        nav h2 {
+            text-align: center;
+            font-size: 1.2rem;
+            padding: 0 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        nav ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        nav ul li {
+            padding: 15px 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        nav ul li:hover, nav ul li.active {
+            background: rgba(255,255,255,0.2);
+            border-left: 5px solid white;
+        }
+
+        /* Main Content Workspace */
+        .main-content {
+            margin-left: 260px;
+            width: calc(100% - 260px);
+            padding: 40px;
+        }
+
+        .header-banner {
+            background: var(--white);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header-banner h1 {
+            color: var(--primary-red);
+            margin: 0;
+        }
+
+        /* Prediction Form Element Design */
+        .form-container {
+            background: var(--white);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .input-group input {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary-red);
+            box-shadow: 0 0 5px rgba(230, 57, 70, 0.2);
+        }
+
+        .predict-btn {
+            background: var(--primary-red);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(230, 57, 70, 0.4);
+        }
+
+        h3 {
+            color: var(--primary-red);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        /* Dynamic Status Feedback Displays */
+        .result-box {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.3rem;
+            display: none;
+        }
+        .result-positive {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .result-negative {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h2><i class="fa-solid fa-dna"></i> Hybrid Predictor</h2>
+    <ul>
+        <li class="active" onclick="showForm('heart')"><i class="fa-solid fa-heart-pulse"></i> Heart Disease</li>
+        <li onclick="showForm('diabetic')"><i class="fa-solid fa-droplet"></i> Diabetic Check</li>
+        <li onclick="showForm('kidney')"><i class="fa-solid fa-file-medical"></i> Kidney Health</li> 
+        <li onclick="showForm('liver')"><i class="fa-solid fa-capsules"></i> Liver Function</li>
+        <li onclick="showForm('lung')"><i class="fa-solid fa-lungs"></i> Lung Analysis</li>
+    </ul>
+</nav>
+
+<div class="main-content">
+    <div class="header-banner">
+        <h1 id="form-title">Heart Disease Prediction</h1>
+        <p>Using Ensemble Machine Learning Framework for High-Accuracy Diagnostics</p>
+    </div>
+
+    <div class="form-container">
+        <form id="prediction-form" onsubmit="handlePrediction(event)">
+            <h3 id="section-label">Medical Parameters</h3>
+            <div class="input-grid" id="dynamic-inputs"></div>
+            <button type="submit" class="predict-btn">Analyze Results</button>
+        </form>
+
+        <div id="output-box" class="result-box"></div>
+    </div>
+</div>
+
+<script>
+    let currentDisease = 'heart';
+
+    // Form inputs matching your specific column positions and mappings
+    const config = {
+        heart: ["Age", "Sex (Male:1, Female:0)", "Chest Pain Type (cp: 0-3)", "Resting Blood Pressure (trestbps)", "Cholesterol (chol)", "Fasting Blood Sugar (fbs: 1/0)", "Resting ECG (restecg: 0-2)", "Max Heart Rate Achieved (thalach)", "Exercise Induced Angina (exang: 1/0)", "Oldpeak", "Slope", "CA (0-3)", "Thal (0-3)"],
+        diabetic: ["Gender (Female:0, Male:1, Other:2)", "Age", "Hypertension (1/0)", "Heart Disease (1/0)", "Smoking History (0-5)", "BMI", "HbA1c Level", "Blood Glucose Level"],
+        kidney: ["Age", "Blood Pressure", "Specific Gravity", "Albumin", "Sugar", "Blood Urea", "Serum Creatinine", "Sodium", "Potassium", "Hemoglobin"],
+        liver: ["Age", "Gender (Male:1, Female:0)", "Total Bilirubin", "Direct Bilirubin", "Alkaline Phosphotase", "Alamine Aminotransferase", "Aspartate Aminotransferase", "Total Proteins", "Albumin", "Albumin and Globulin Ratio"],
+        lung: ["Gender (Male:1, Female:0)", "Age", "Smoking (1/0)", "Yellow Fingers (1/0)", "Anxiety (1/0)", "Peer Pressure (1/0)", "Chronic Disease (1/0)", "Fatigue (1/0)", "Allergy (1/0)", "Wheezing (1/0)", "Alcohol Consuming (1/0)", "Coughing (1/0)", "Shortness of Breathing (1/0)", "Swallowing Difficulty (1/0)", "Chest Pain (1/0)"]
+    };
+
+    function showForm(disease) {
+        currentDisease = disease;
+        document.getElementById('output-box').style.display = 'none';
+
+        const title = disease.charAt(0).toUpperCase() + disease.slice(1);
+        document.getElementById('form-title').innerText = title == "Diabetic" ? "Diabetes Prediction" : title + " Disease Prediction";
+        
+        document.querySelectorAll('nav ul li').forEach(li => li.classList.remove('active'));
+        if(window.event && window.event.currentTarget) {
+            window.event.currentTarget.classList.add('active');
+        }
+
+        const container = document.getElementById('dynamic-inputs');
+        container.innerHTML = '';
+        
+        config[disease].forEach(field => {
+            const div = document.createElement('div');
+            div.className = 'input-group';
+            div.innerHTML = `
+                <label>${field}</label>
+                <input type="number" step="any" placeholder="Enter value" required class="feature-input">
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    async function handlePrediction(event) {
+        event.preventDefault();
+        const inputs = document.querySelectorAll('.feature-input');
+        const featureValues = Array.from(inputs).map(inp => parseFloat(inp.value) || 0.0);
+
+        const outputBox = document.getElementById('output-box');
+        outputBox.style.display = 'block';
+        outputBox.className = 'result-box'; 
+        outputBox.innerText = 'Running Analysis...';
+
+        try {
+            const response = await fetch(`/predict/${currentDisease}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ features: featureValues })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                outputBox.innerText = `${data.result} (Model Testing Accuracy: ${data.accuracy})`;
+                if (data.result.includes("No") || data.result.includes("Negative") || data.result.includes("not")) {
+                    outputBox.classList.add('result-negative');
+                } else {
+                    outputBox.classList.add('result-positive');
+                }
+            } else {
+                outputBox.innerText = "Execution Error: " + data.error;
+                outputBox.classList.add('result-positive');
+            }
+        } catch (error) {
+            outputBox.innerText = "Connection failed.";
+            outputBox.classList.add('result-positive');
+        }
+    }
+
+    window.onload = () => showForm('heart');
+</script>
+</body>
+</html>
